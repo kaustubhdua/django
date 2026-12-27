@@ -77,6 +77,35 @@ class ForeignKeyTests(TestCase):
             "Pending lookup added for a foreign key on an abstract model",
         )
 
+    @isolate_apps("model_fields")
+    def test_abstract_model_related_model_cache(self):
+        class AbstractReferent(models.Model):
+            reference = models.ForeignKey("Referred", on_delete=models.CASCADE)
+
+            class Meta:
+                app_label = "model_fields"
+                abstract = True
+
+        abstract_field = AbstractReferent._meta.get_field("reference")
+        self.assertEqual(abstract_field.related_model, "Referred")
+
+        class Referred(models.Model):
+            name = models.CharField(max_length=10)
+
+            class Meta:
+                app_label = "model_fields"
+
+        class ConcreteReferent(AbstractReferent):
+            class Meta:
+                app_label = "model_fields"
+
+        field = ConcreteReferent._meta.get_field("reference")
+        self.assertIs(field.related_model, Referred)
+        query = ConcreteReferent.objects.select_related("reference").defer(
+            "reference__name"
+        )
+        str(query.query)
+
     @isolate_apps("model_fields", "model_fields.tests")
     def test_abstract_model_app_relative_foreign_key(self):
         class AbstractReferent(models.Model):
