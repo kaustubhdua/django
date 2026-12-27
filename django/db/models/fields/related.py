@@ -121,6 +121,11 @@ class RelatedField(FieldCacheMixin, Field):
         apps.check_models_ready()
         return self.remote_field.model
 
+    def __deepcopy__(self, memodict):
+        obj = super().__deepcopy__(memodict)
+        obj.__dict__.pop("related_model", None)
+        return obj
+
     def check(self, **kwargs):
         return [
             *super().check(**kwargs),
